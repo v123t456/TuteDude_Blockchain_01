@@ -1,0 +1,154 @@
+import hashlib
+import time
+
+class Block:
+    def __init__(self, index, voter_id, vote, previous_hash):
+        self.index = index
+        self.timestamp = time.time()
+        self.voter_id = voter_id
+        self.vote = vote
+        self.previous_hash = previous_hash
+        self.hash = self.calculate_hash()
+    
+    def calculate_hash(self):
+        value = str(self.index) + str(self.timestamp) + self.voter_id + self.vote + self.previous_hash
+        return hashlib.sha256(value.encode()).hexdigest()
+
+class Blockchain:
+    def __init__(self):
+        self.chain = [self.create_genesis_block()]
+        self.voters = set()
+        self.candidates = set()
+        self.voted_voters = set()
+    
+    def create_genesis_block(self):
+        return Block(0, "Genesis", "None", "0")
+    
+    def get_latest_block(self):
+        return self.chain[-1]
+    
+    def add_vote(self, voter_id, candidate_name):
+        new_block = Block(len(self.chain), voter_id, candidate_name, self.get_latest_block().hash)
+        self.chain.append(new_block)
+        self.voted_voters.add(voter_id)
+    
+    def validate_chain(self):
+        for i in range(1, len(self.chain)):
+            current_block = self.chain[i]
+            previous_block = self.chain[i - 1]
+            
+            if current_block.hash != current_block.calculate_hash():
+                return False
+            
+            if current_block.previous_hash != previous_block.hash:
+                return False
+        
+        return True
+    
+    def print_blockchain(self):
+        print("\n" + "="*60)
+        print("BLOCKCHAIN CONTENTS")
+        print("="*60)
+        for block in self.chain:
+            print(f"\nBlock #{block.index}")
+            print(f"Timestamp: {block.timestamp}")
+            print(f"Voter ID: {block.voter_id}")
+            print(f"Vote: {block.vote}")
+            print(f"Previous Hash: {block.previous_hash[:10]}...")
+            print(f"Hash: {block.hash[:10]}...")
+            print("-"*60)
+
+def show_menu():
+    print("\n" + "="*60)
+    print("VOTING MANAGEMENT SYSTEM")
+    print("="*60)
+    print("1. Add Candidate")
+    print("2. Add Voter")
+    print("3. Cast Vote")
+    print("4. Print Blockchain")
+    print("5. Validate Chain")
+    print("6. Exit")
+    print("="*60)
+
+def add_candidate(blockchain):
+    candidate_id = input("Enter Candidate ID: ")
+    candidate_name = input("Enter Candidate Name: ")
+    
+    if candidate_id in blockchain.candidates:
+        print("Error: Candidate ID already exists!")
+        return
+    
+    blockchain.candidates.add(candidate_id)
+    print(f"Candidate '{candidate_name}' (ID: {candidate_id}) added successfully!")
+
+def add_voter(blockchain):
+    voter_id = input("Enter Voter ID: ")
+    voter_name = input("Enter Voter Name: ")
+    
+    if voter_id in blockchain.voters:
+        print("Error: Voter ID already exists!")
+        return
+    
+    blockchain.voters.add(voter_id)
+    print(f"Voter '{voter_name}' (ID: {voter_id}) added successfully!")
+
+def cast_vote(blockchain):
+    if len(blockchain.candidates) == 0:
+        print("Error: No candidates available. Please add candidates first!")
+        return
+    
+    if len(blockchain.voters) == 0:
+        print("Error: No voters registered. Please add voters first!")
+        return
+    
+    voter_id = input("Enter Voter ID: ")
+    
+    if voter_id not in blockchain.voters:
+        print("Error: Voter ID not found!")
+        return
+    
+    if voter_id in blockchain.voted_voters:
+        print("Error: This voter has already voted!")
+        return
+    
+    print("\nAvailable Candidates:")
+    for candidate_id in blockchain.candidates:
+        print(f"  - {candidate_id}")
+    
+    candidate_id = input("Enter Candidate ID to vote for: ")
+    
+    if candidate_id not in blockchain.candidates:
+        print("Error: Candidate ID not found!")
+        return
+    
+    blockchain.add_vote(voter_id, candidate_id)
+    print(f"Vote cast successfully! Voter {voter_id} voted for {candidate_id}")
+
+def main():
+    blockchain = Blockchain()
+    
+    while True:
+        show_menu()
+        choice = input("Enter your choice (1-6): ")
+        
+        if choice == "1":
+            add_candidate(blockchain)
+        elif choice == "2":
+            add_voter(blockchain)
+        elif choice == "3":
+            cast_vote(blockchain)
+        elif choice == "4":
+            blockchain.print_blockchain()
+        elif choice == "5":
+            if blockchain.validate_chain():
+                print("Blockchain is VALID!")
+            else:
+                print("Blockchain is INVALID!")
+        elif choice == "6":
+            print("Thank you for using the Voting Management System!")
+            break
+        else:
+            print("Invalid choice! Please enter a number between 1 and 6.")
+
+if __name__ == "__main__":
+    main()
